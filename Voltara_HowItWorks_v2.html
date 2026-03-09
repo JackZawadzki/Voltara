@@ -1,0 +1,835 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Voltara — How It Works</title>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Rajdhani:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg:       #01080f;
+  --surface:  #021428;
+  --card:     #031b36;
+  --border:   rgba(74,159,212,0.18);
+  --blue:     #4a9fd4;
+  --lite:     #a0d8f0;
+  --dim:      #1e5a8a;
+  --text:     #c8e4f4;
+  --muted:    #3a6a8a;
+  --grid-c:   rgba(30,90,138,0.4);
+  --grid-m:   rgba(30,90,138,0.22);
+}
+
+html, body {
+  width: 100%; min-height: 100vh;
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Rajdhani', sans-serif;
+  overflow-x: hidden;
+}
+
+/* ── BLUEPRINT GRID BACKGROUND ── */
+body::before {
+  content: '';
+  position: fixed; inset: 0; z-index: 0;
+  background-image:
+    linear-gradient(var(--grid-m) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid-m) 1px, transparent 1px),
+    linear-gradient(var(--grid-c) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid-c) 1px, transparent 1px);
+  background-size: 40px 40px, 40px 40px, 200px 200px, 200px 200px;
+  pointer-events: none;
+}
+
+/* ── BORDER FRAME ── */
+body::after {
+  content: '';
+  position: fixed; inset: 12px; z-index: 0;
+  border: 1px solid rgba(74,159,212,0.25);
+  pointer-events: none;
+}
+
+.page {
+  position: relative; z-index: 1;
+  max-width: 1160px;
+  margin: 0 auto;
+  padding: 32px 32px 52px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+/* ── HEADER ── */
+.header {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-bottom: 28px;
+  position: relative;
+}
+
+/* drawing number top-right */
+.drawing-no {
+  position: absolute; top: 0; right: 0;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  padding: 6px 12px;
+  text-align: right;
+}
+.drawing-no span {
+  display: block;
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 8px; letter-spacing: 0.2em;
+  color: var(--muted); text-transform: uppercase;
+}
+.drawing-no strong {
+  display: block;
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 11px; color: var(--lite);
+  letter-spacing: 0.1em;
+}
+
+.header-label {
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 9px; letter-spacing: 0.35em;
+  text-transform: uppercase;
+  color: var(--blue); margin-bottom: 10px;
+  display: inline-flex; align-items: center; gap: 10px;
+}
+.header-label::before, .header-label::after {
+  content: ''; display: block;
+  width: 40px; height: 1px; background: var(--dim);
+}
+
+.header h1 {
+  font-size: clamp(32px, 5vw, 56px);
+  font-weight: 700; letter-spacing: 0.12em;
+  color: #fff; line-height: 1;
+  text-transform: uppercase;
+  font-family: 'Rajdhani', sans-serif;
+}
+.header h1 em {
+  font-style: normal;
+  color: var(--lite);
+}
+
+.header-rule {
+  width: 100%; height: 1px;
+  background: linear-gradient(90deg, transparent, var(--dim) 20%, var(--blue) 50%, var(--dim) 80%, transparent);
+  margin: 12px 0 8px;
+}
+.header-sub {
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 10px; color: var(--muted);
+  letter-spacing: 0.25em; text-transform: uppercase;
+}
+
+/* ── SCENE SVG ── */
+.scene-wrap {
+  width: 100%; max-width: 860px;
+  position: relative; margin-bottom: 0;
+}
+.scene-svg { width: 100%; display: block; }
+
+/* ── PIPELINE ── */
+.pipeline {
+  width: 100%; max-width: 900px;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0;
+  position: relative;
+  margin-top: 4px;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+/* dashed connector between steps */
+.pipeline::before {
+  content: '';
+  position: absolute;
+  top: 52px; left: calc(16.67% + 8px); right: calc(16.67% + 8px);
+  height: 1px;
+  border-top: 1px dashed var(--dim);
+  opacity: 0.5;
+  z-index: 0;
+}
+
+.step {
+  display: flex; flex-direction: column; align-items: center;
+  padding: 0 8px;
+  position: relative; z-index: 1;
+  cursor: pointer;
+}
+
+.step-connector { width: 100%; height: 18px; margin-bottom: 4px; }
+
+/* step ring — square in blueprint style */
+.step-ring {
+  width: 56px; height: 56px;
+  border: 1.5px solid var(--dim);
+  display: flex; align-items: center; justify-content: center;
+  background: var(--surface);
+  position: relative;
+  transition: transform 0.25s, box-shadow 0.25s, border-color 0.25s, background 0.25s;
+  margin-bottom: 12px;
+  /* diamond rotation */
+  transform: rotate(45deg);
+}
+.step-ring svg {
+  width: 22px; height: 22px;
+  transform: rotate(-45deg);
+  color: var(--dim);
+  transition: color 0.25s;
+}
+
+.step:hover .step-ring,
+.step.active .step-ring {
+  border-color: var(--blue);
+  background: rgba(74,159,212,0.1);
+  box-shadow: 0 0 24px rgba(74,159,212,0.3), inset 0 0 12px rgba(74,159,212,0.05);
+}
+.step:hover .step-ring svg,
+.step.active .step-ring svg { color: var(--lite); }
+
+.step-num {
+  position: absolute;
+  top: -8px; right: -8px;
+  width: 16px; height: 16px;
+  background: var(--bg);
+  border: 1px solid var(--dim);
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 8px;
+  display: flex; align-items: center; justify-content: center;
+  color: var(--blue);
+  transform: rotate(-45deg);
+  transition: border-color 0.25s;
+}
+.step:hover .step-num,
+.step.active .step-num { border-color: var(--blue); }
+
+.step-title {
+  font-size: 11px; font-weight: 600;
+  text-align: center; line-height: 1.35;
+  color: var(--muted);
+  margin-bottom: 3px;
+  transition: color 0.2s;
+  max-width: 110px;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  font-family: 'Share Tech Mono', monospace;
+}
+.step:hover .step-title,
+.step.active .step-title { color: var(--lite); }
+
+.step-hint {
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 8px; color: var(--dim);
+  text-align: center; letter-spacing: 0.15em;
+  text-transform: uppercase;
+}
+
+/* ── DETAIL PANEL ── */
+.detail-panel {
+  width: 100%; max-width: 1100px;
+  margin-top: 24px;
+  border: 1px solid var(--border);
+  background: var(--card);
+  display: none;
+  animation: slideUp 0.3s ease;
+  position: relative;
+}
+/* top accent line */
+.detail-panel::before {
+  content: '';
+  position: absolute; top: 0; left: 0; right: 0;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--blue) 30%, var(--lite) 50%, var(--blue) 70%, transparent);
+}
+.detail-panel.visible { display: block; }
+
+@keyframes slideUp {
+  from { opacity: 0; transform: translateY(12px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.detail-inner {
+  display: grid;
+  grid-template-columns: 250px 1fr;
+  min-height: 240px;
+}
+
+.detail-sidebar {
+  padding: 24px 20px;
+  border-right: 1px solid var(--border);
+  display: flex; flex-direction: column;
+  justify-content: space-between;
+  background: rgba(1,8,15,0.4);
+}
+.detail-step-label {
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 8px; letter-spacing: 0.3em;
+  text-transform: uppercase; color: var(--muted);
+  margin-bottom: 7px;
+}
+.detail-step-title {
+  font-size: 22px; font-weight: 700;
+  line-height: 1.15; color: #fff;
+  margin-bottom: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+.detail-step-sub {
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 10px; color: var(--muted);
+  line-height: 1.8;
+}
+.detail-tags {
+  display: flex; flex-wrap: wrap; gap: 4px;
+  margin-top: 14px;
+}
+.detail-tag {
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 8px; letter-spacing: 0.12em;
+  text-transform: uppercase;
+  padding: 2px 8px;
+  border: 1px solid var(--dim);
+  color: var(--blue);
+  background: rgba(74,159,212,0.06);
+}
+
+.detail-body {
+  padding: 24px 28px;
+  display: flex; flex-direction: column; gap: 18px;
+}
+.detail-desc {
+  font-size: 14px; line-height: 1.8;
+  color: #7aaccc;
+  font-weight: 400;
+}
+.detail-desc strong { color: var(--text); font-weight: 600; }
+
+.bullets {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
+}
+.bullet {
+  display: flex; align-items: flex-start; gap: 10px;
+  background: rgba(1,8,15,0.5);
+  border: 1px solid rgba(74,159,212,0.12);
+  border-left: 2px solid var(--dim);
+  padding: 9px 11px;
+}
+.bullet-text {
+  font-size: 12.5px; color: var(--text); line-height: 1.5;
+}
+.bullet-text strong {
+  display: block;
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 9px; text-transform: uppercase;
+  letter-spacing: 0.12em; color: var(--blue);
+  margin-bottom: 2px;
+}
+
+/* mini feed */
+.mini-feed { display: flex; flex-direction: column; gap: 4px; }
+.mini-feed-row {
+  display: flex; justify-content: space-between; align-items: center;
+  font-family: 'Share Tech Mono', monospace; font-size: 9px;
+  padding: 4px 0;
+  border-bottom: 1px solid rgba(74,159,212,0.1);
+}
+.mini-feed-row:last-child { border-bottom: none; }
+.mini-feed-label { color: var(--muted); letter-spacing: 0.08em; }
+.mini-feed-val   { color: var(--blue);  font-weight: 500; letter-spacing: 0.05em; }
+
+/* close button */
+.detail-close {
+  position: absolute; top: 10px; right: 12px;
+  background: none; border: 1px solid var(--dim);
+  cursor: pointer; color: var(--muted);
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 9px; padding: 3px 7px;
+  letter-spacing: 0.1em; text-transform: uppercase;
+  transition: color 0.2s, border-color 0.2s;
+}
+.detail-close:hover { color: var(--lite); border-color: var(--blue); }
+
+/* ── TITLE BLOCK footer ── */
+.title-block {
+  width: 100%;
+  margin-top: 28px;
+  border: 1px solid var(--border);
+  display: grid;
+  grid-template-columns: 1fr auto;
+  background: var(--surface);
+}
+.title-block-main {
+  padding: 14px 20px;
+  border-right: 1px solid var(--border);
+}
+.title-block-main p {
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 8px; letter-spacing: 0.25em;
+  text-transform: uppercase; color: var(--muted);
+  margin-bottom: 3px;
+}
+.title-block-main h2 {
+  font-size: 26px; font-weight: 700;
+  letter-spacing: 0.18em; color: #fff;
+  text-transform: uppercase;
+}
+.title-block-meta {
+  padding: 14px 20px;
+  text-align: right;
+  display: flex; flex-direction: column; justify-content: center; gap: 4px;
+}
+.title-block-meta span {
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 8px; letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+.title-block-meta .rev { color: var(--muted); }
+.title-block-meta .drw { color: var(--lite); font-size: 10px; }
+
+@media (max-width: 768px) {
+  .pipeline { grid-template-columns: repeat(2, 1fr); gap: 16px 0; }
+  .pipeline::before { display: none; }
+  .detail-inner { grid-template-columns: 1fr; }
+  .detail-sidebar { border-right: none; border-bottom: 1px solid var(--border); }
+  .bullets { grid-template-columns: 1fr; }
+  .title-block { grid-template-columns: 1fr; }
+  .title-block-main { border-right: none; border-bottom: 1px solid var(--border); }
+  .drawing-no { display: none; }
+}
+</style>
+</head>
+<body>
+
+<div class="page">
+
+  <!-- HEADER -->
+  <div class="header">
+    <div class="drawing-no">
+      <span>Drawing No.</span>
+      <strong>VLT-002-B</strong>
+      <span>Rev 01 · Concept</span>
+    </div>
+    <div class="header-label">Transmission Line Intelligence</div>
+    <h1><em>Voltara</em></h1>
+    <div class="header-rule"></div>
+    <div class="header-sub">How It Works — Select a stage to explore</div>
+  </div>
+
+  <!-- CENTRAL SCENE -->
+  <div class="scene-wrap">
+    <svg class="scene-svg" viewBox="0 0 900 260" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <!-- blueprint grid for SVG -->
+        <pattern id="svgGrid" width="40" height="40" patternUnits="userSpaceOnUse">
+          <path d="M40 0 L0 0 0 40" fill="none" stroke="rgba(30,90,138,0.3)" stroke-width="0.4"/>
+        </pattern>
+        <pattern id="svgGridMaj" width="200" height="200" patternUnits="userSpaceOnUse">
+          <path d="M200 0 L0 0 0 200" fill="none" stroke="rgba(30,90,138,0.5)" stroke-width="0.7"/>
+        </pattern>
+
+        <linearGradient id="wireGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+          <stop offset="0%"   stop-color="#0a2a4a" stop-opacity="0.3"/>
+          <stop offset="30%"  stop-color="#4a9fd4" stop-opacity="0.7"/>
+          <stop offset="50%"  stop-color="#a0d8f0"/>
+          <stop offset="70%"  stop-color="#4a9fd4" stop-opacity="0.7"/>
+          <stop offset="100%" stop-color="#0a2a4a" stop-opacity="0.3"/>
+        </linearGradient>
+
+        <filter id="glow">
+          <feGaussianBlur stdDeviation="2.5" result="b"/>
+          <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+        </filter>
+        <filter id="bigBlur"><feGaussianBlur stdDeviation="10"/></filter>
+
+        <!-- dim arrowhead -->
+        <marker id="arr" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto">
+          <path d="M0,0 L5,3 L0,6" fill="none" stroke="#4a9fd4" stroke-width="1"/>
+        </marker>
+
+        <!-- hatch -->
+        <pattern id="hatch" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+          <line x1="0" y1="0" x2="0" y2="5" stroke="#1e5a8a" stroke-width="0.5" opacity="0.4"/>
+        </pattern>
+      </defs>
+
+      <!-- background -->
+      <rect width="900" height="260" fill="#01080f"/>
+      <rect width="900" height="260" fill="url(#svgGrid)"/>
+      <rect width="900" height="260" fill="url(#svgGridMaj)"/>
+
+      <!-- scene border -->
+      <rect x="1" y="1" width="898" height="258" fill="none" stroke="rgba(74,159,212,0.2)" stroke-width="1"/>
+
+      <!-- ground hatch -->
+      <rect x="0" y="230" width="900" height="30" fill="url(#hatch)"/>
+      <rect x="0" y="230" width="900" height="30" fill="rgba(1,8,15,0.5)"/>
+      <line x1="0" y1="230" x2="900" y2="230" stroke="#1e5a8a" stroke-width="1" stroke-dasharray="10,5"/>
+      <text x="6" y="226" fill="#1e5a8a" font-family="monospace" font-size="5" letter-spacing="1">GRADE</text>
+
+      <!-- crosshair at center -->
+      <line x1="450" y1="5" x2="450" y2="255" stroke="rgba(30,90,138,0.2)" stroke-width="0.5"/>
+      <circle cx="450" cy="130" r="8" fill="none" stroke="rgba(30,90,138,0.18)" stroke-width="0.5"/>
+      <circle cx="450" cy="130" r="3" fill="none" stroke="rgba(30,90,138,0.18)" stroke-width="0.5"/>
+
+      <!-- ── LEFT TOWER ── -->
+      <g stroke="#4a9fd4" stroke-width="1.4" fill="none">
+        <line x1="90" y1="18" x2="90" y2="228"/>
+        <line x1="96" y1="18" x2="96" y2="228" stroke="#1e5a8a" stroke-width="0.5" opacity="0.5"/>
+        <line x1="38" y1="52" x2="142" y2="52"/>
+        <line x1="48" y1="74" x2="132" y2="74"/>
+        <line x1="90" y1="52" x2="40" y2="150" stroke-width="1"/>
+        <line x1="90" y1="52" x2="140" y2="150" stroke-width="1"/>
+        <line x1="70" y1="130" x2="110" y2="100" stroke="#1e5a8a" stroke-width="0.7" stroke-dasharray="3,2"/>
+        <line x1="110" y1="130" x2="70" y2="100" stroke="#1e5a8a" stroke-width="0.7" stroke-dasharray="3,2"/>
+        <!-- insulators -->
+        <line x1="43"  y1="58" x2="43"  y2="74" stroke-width="1.2"/>
+        <circle cx="43"  cy="74" r="3" fill="#021428"/>
+        <line x1="137" y1="58" x2="137" y2="74" stroke-width="1.2"/>
+        <circle cx="137" cy="74" r="3" fill="#021428"/>
+        <line x1="50"  y1="78" x2="50"  y2="92" stroke-width="1"/>
+        <circle cx="50"  cy="92" r="2.5" fill="#021428"/>
+        <line x1="130" y1="78" x2="130" y2="92" stroke-width="1"/>
+        <circle cx="130" cy="92" r="2.5" fill="#021428"/>
+        <!-- joint nodes -->
+        <circle cx="90" cy="52" r="3" fill="#021428"/>
+        <circle cx="90" cy="74" r="2.5" fill="#021428"/>
+        <!-- base -->
+        <rect x="80"  y="210" width="20" height="18" rx="1"/>
+        <rect x="72"  y="224" width="36" height="10" rx="1"/>
+        <rect x="62"  y="232" width="56" height="6"  rx="1"/>
+      </g>
+      <!-- tower callout -->
+      <line x1="142" y1="52" x2="165" y2="40" stroke="#1e5a8a" stroke-width="0.6"/>
+      <text x="168" y="39" fill="#1e5a8a" font-family="monospace" font-size="6" letter-spacing="1">TWR-A</text>
+      <!-- warning light -->
+      <circle cx="90" cy="14" r="3.5" fill="#f87171" opacity="0.9" filter="url(#glow)"/>
+
+      <!-- ── RIGHT TOWER ── -->
+      <g stroke="#4a9fd4" stroke-width="1.4" fill="none">
+        <line x1="810" y1="18" x2="810" y2="228"/>
+        <line x1="804" y1="18" x2="804" y2="228" stroke="#1e5a8a" stroke-width="0.5" opacity="0.5"/>
+        <line x1="758" y1="52" x2="862" y2="52"/>
+        <line x1="768" y1="74" x2="852" y2="74"/>
+        <line x1="810" y1="52" x2="760" y2="150" stroke-width="1"/>
+        <line x1="810" y1="52" x2="860" y2="150" stroke-width="1"/>
+        <line x1="790" y1="130" x2="830" y2="100" stroke="#1e5a8a" stroke-width="0.7" stroke-dasharray="3,2"/>
+        <line x1="830" y1="130" x2="790" y2="100" stroke="#1e5a8a" stroke-width="0.7" stroke-dasharray="3,2"/>
+        <line x1="763" y1="58" x2="763" y2="74" stroke-width="1.2"/>
+        <circle cx="763" cy="74" r="3" fill="#021428"/>
+        <line x1="857" y1="58" x2="857" y2="74" stroke-width="1.2"/>
+        <circle cx="857" cy="74" r="3" fill="#021428"/>
+        <line x1="770" y1="78" x2="770" y2="92" stroke-width="1"/>
+        <circle cx="770" cy="92" r="2.5" fill="#021428"/>
+        <line x1="850" y1="78" x2="850" y2="92" stroke-width="1"/>
+        <circle cx="850" cy="92" r="2.5" fill="#021428"/>
+        <circle cx="810" cy="52" r="3" fill="#021428"/>
+        <circle cx="810" cy="74" r="2.5" fill="#021428"/>
+        <rect x="800" y="210" width="20" height="18" rx="1"/>
+        <rect x="792" y="224" width="36" height="10" rx="1"/>
+        <rect x="782" y="232" width="56" height="6"  rx="1"/>
+      </g>
+      <circle cx="810" cy="14" r="3.5" fill="#f87171" opacity="0.9" filter="url(#glow)"/>
+
+      <!-- ── CONDUCTORS ── -->
+      <path d="M43,74  Q450,128 857,74"  fill="none" stroke="#0a2a4a" stroke-width="3"/>
+      <path d="M43,74  Q450,128 857,74"  fill="none" stroke="url(#wireGrad)" stroke-width="1.8"/>
+      <path d="M43,74  Q450,128 857,74"  fill="none" stroke="#a0d8f0" stroke-width="0.6" opacity="0.3" filter="url(#glow)"/>
+
+      <path d="M50,92  Q450,148 850,92"  fill="none" stroke="#081e36" stroke-width="2.5"/>
+      <path d="M50,92  Q450,148 850,92"  fill="none" stroke="#1e5a8a" stroke-width="1.2" opacity="0.6"/>
+
+      <path d="M60,108 Q450,163 840,108" fill="none" stroke="#060f1e" stroke-width="2"/>
+      <path d="M60,108 Q450,163 840,108" fill="none" stroke="#153050" stroke-width="0.8" opacity="0.5"/>
+
+      <!-- flow arrows -->
+      <g fill="#4a9fd4" opacity="0.5">
+        <polygon points="230,100 238,96 238,104"/>
+        <polygon points="310,110 318,106 318,114" opacity="0.7"/>
+        <polygon points="370,118 378,114 378,122" opacity="0.5"/>
+        <polygon points="525,118 533,114 533,122" opacity="0.5"/>
+        <polygon points="580,110 588,106 588,114" opacity="0.7"/>
+        <polygon points="660,100 668,96 668,104"/>
+      </g>
+      <text x="450" y="142" text-anchor="middle" fill="#1e5a8a" font-family="monospace" font-size="5" letter-spacing="2">POWER FLOW ▶</text>
+
+      <!-- ── DEVICE GLOW ── -->
+      <ellipse cx="450" cy="116" rx="90" ry="32" fill="#4a9fd4" opacity="0.04" filter="url(#bigBlur)"/>
+
+      <!-- ── CLAMP ── -->
+      <rect x="426" y="101" width="48" height="14" rx="2" fill="#021428" stroke="#4a9fd4" stroke-width="1"/>
+      <rect x="426" y="101" width="48" height="14" rx="2" fill="url(#hatch)" opacity="0.25"/>
+      <circle cx="434" cy="108" r="2" fill="#01080f" stroke="#4a9fd4" stroke-width="0.8"/>
+      <circle cx="466" cy="108" r="2" fill="#01080f" stroke="#4a9fd4" stroke-width="0.8"/>
+      <text x="450" y="112" text-anchor="middle" fill="#4a9fd4" font-family="monospace" font-size="5" letter-spacing="2">CLAMP</text>
+
+      <!-- ── DEVICE BODY ── -->
+      <rect x="420" y="114" width="60" height="38" rx="3" fill="#01080f" stroke="#4a9fd4" stroke-width="1.5"/>
+      <rect x="423" y="117" width="54" height="32" rx="2" fill="#021428"/>
+      <!-- top bar -->
+      <rect x="423" y="117" width="54" height="7" rx="1" fill="#031b36"/>
+      <!-- accent line -->
+      <rect x="423" y="123" width="54" height="1" fill="#4a9fd4" opacity="0.4"/>
+      <!-- panel -->
+      <rect x="426" y="127" width="48" height="14" rx="1" fill="#01080f" stroke="#1e5a8a" stroke-width="0.7"/>
+      <!-- LEDs -->
+      <circle cx="433" cy="131" r="2.2" fill="#01080f" stroke="#4a9fd4" stroke-width="0.8"/>
+      <circle cx="433" cy="131" r="1"   fill="#a0d8f0" filter="url(#glow)" opacity="0.9"/>
+      <circle cx="441" cy="131" r="2.2" fill="#01080f" stroke="#4a9fd4" stroke-width="0.8"/>
+      <circle cx="441" cy="131" r="1"   fill="#4a9fd4" filter="url(#glow)" opacity="0.7"/>
+      <circle cx="449" cy="131" r="2.2" fill="#01080f" stroke="#1e5a8a" stroke-width="0.8"/>
+      <!-- status bar -->
+      <rect x="428" y="136" width="44" height="2" rx="1" fill="#01080f" stroke="#1e5a8a" stroke-width="0.4"/>
+      <rect x="428" y="136" width="34" height="2" rx="1" fill="#4a9fd4" opacity="0.6"/>
+      <!-- circuit trace -->
+      <line x1="428" y1="140" x2="436" y2="140" stroke="#1e5a8a" stroke-width="0.6"/>
+      <line x1="436" y1="140" x2="436" y2="143" stroke="#1e5a8a" stroke-width="0.6"/>
+      <line x1="436" y1="143" x2="464" y2="143" stroke="#1e5a8a" stroke-width="0.6"/>
+      <line x1="464" y1="143" x2="464" y2="140" stroke="#1e5a8a" stroke-width="0.6"/>
+      <!-- name -->
+      <text x="450" y="149" text-anchor="middle" fill="#a0d8f0" font-family="monospace" font-size="5.5" letter-spacing="2.5" font-weight="bold">VOLTARA</text>
+      <!-- antenna -->
+      <rect x="470" y="108" width="3" height="9" rx="1" fill="#021428" stroke="#1e5a8a" stroke-width="0.7"/>
+      <circle cx="471" cy="107" r="1.8" fill="#01080f" stroke="#4a9fd4" stroke-width="0.7"/>
+      <circle cx="471" cy="107" r="0.8" fill="#a0d8f0" filter="url(#glow)"/>
+
+      <!-- ── SIGNAL LINES from device to step nodes ── -->
+      <line x1="437" y1="152" x2="165" y2="258" stroke="#4a9fd4" stroke-width="0.8" stroke-dasharray="4,3" opacity="0.35"/>
+      <line x1="450" y1="152" x2="450" y2="258" stroke="#4a9fd4" stroke-width="0.8" stroke-dasharray="4,3" opacity="0.35"/>
+      <line x1="463" y1="152" x2="735" y2="258" stroke="#4a9fd4" stroke-width="0.8" stroke-dasharray="4,3" opacity="0.35"/>
+
+      <!-- travel dots on signal lines -->
+      <circle r="2" fill="#a0d8f0" filter="url(#glow)">
+        <animateMotion dur="2s" repeatCount="indefinite" path="M437,152 L165,258"/>
+      </circle>
+      <circle r="2" fill="#a0d8f0" filter="url(#glow)">
+        <animateMotion dur="2s" begin="0.67s" repeatCount="indefinite" path="M450,152 L450,258"/>
+      </circle>
+      <circle r="2" fill="#a0d8f0" filter="url(#glow)">
+        <animateMotion dur="2s" begin="1.33s" repeatCount="indefinite" path="M463,152 L735,258"/>
+      </circle>
+
+      <!-- power flow particles on main wire -->
+      <circle r="3" fill="#a0d8f0" filter="url(#glow)" opacity="0.85">
+        <animateMotion dur="4s" repeatCount="indefinite" path="M43,74 Q450,128 857,74"/>
+      </circle>
+      <circle r="2" fill="#4a9fd4" opacity="0.5">
+        <animateMotion dur="4s" begin="1.8s" repeatCount="indefinite" path="M43,74 Q450,128 857,74"/>
+      </circle>
+
+      <!-- dimension lines -->
+      <line x1="90" y1="248" x2="810" y2="248" stroke="#1e5a8a" stroke-width="0.6" marker-start="url(#arr)" marker-end="url(#arr)" opacity="0.4"/>
+      <rect x="400" y="242" width="100" height="10" rx="1" fill="#01080f"/>
+      <text x="450" y="250" text-anchor="middle" fill="#1e5a8a" font-family="monospace" font-size="5.5" letter-spacing="1" opacity="0.7">SPAN LENGTH</text>
+
+      <!-- SAG callout -->
+      <line x1="450" y1="128" x2="540" y2="175" stroke="#1e5a8a" stroke-width="0.6" stroke-dasharray="3,2" opacity="0.5"/>
+      <text x="543" y="174" fill="#1e5a8a" font-family="monospace" font-size="5.5" letter-spacing="1" opacity="0.65">SAG PT.</text>
+
+      <!-- CONDUCTOR label -->
+      <line x1="240" y1="92" x2="220" y2="76" stroke="#1e5a8a" stroke-width="0.6" opacity="0.45"/>
+      <text x="140" y="74" fill="#1e5a8a" font-family="monospace" font-size="5.5" letter-spacing="1" opacity="0.65">CONDUCTOR</text>
+
+    </svg>
+  </div>
+
+  <!-- PIPELINE STEPS -->
+  <div class="pipeline">
+
+    <div class="step active" data-step="1" onclick="selectStep(1)">
+      <div class="step-connector"></div>
+      <div class="step-ring">
+        <span class="step-num">1</span>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+          <circle cx="12" cy="12" r="3"/>
+          <path d="M12 1v4M12 19v4M4.22 4.22l2.83 2.83M16.95 16.95l2.83 2.83M1 12h4M19 12h4M4.22 19.78l2.83-2.83M16.95 7.05l2.83-2.83"/>
+        </svg>
+      </div>
+      <div class="step-title">Collect Data</div>
+      <div class="step-hint">click to expand</div>
+    </div>
+
+    <div class="step" data-step="2" onclick="selectStep(2)">
+      <div class="step-connector"></div>
+      <div class="step-ring">
+        <span class="step-num">2</span>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+          <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/>
+        </svg>
+      </div>
+      <div class="step-title">Optimize Flow</div>
+      <div class="step-hint">click to expand</div>
+    </div>
+
+    <div class="step" data-step="3" onclick="selectStep(3)">
+      <div class="step-connector"></div>
+      <div class="step-ring">
+        <span class="step-num">3</span>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+          <rect x="3" y="3" width="7" height="7" rx="1"/>
+          <rect x="14" y="3" width="7" height="7" rx="1"/>
+          <rect x="3" y="14" width="7" height="7" rx="1"/>
+          <path d="M17.5 17.5m-2.5 0a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0-5 0"/>
+          <path d="M14 17.5h1M20 17.5h1M17.5 14v1M17.5 20v1"/>
+        </svg>
+      </div>
+      <div class="step-title">Support Planning</div>
+      <div class="step-hint">click to expand</div>
+    </div>
+
+  </div>
+
+  <!-- DETAIL PANEL -->
+  <div class="detail-panel visible" id="detailPanel"></div>
+
+  <!-- TITLE BLOCK -->
+  <div class="title-block">
+    <div class="title-block-main">
+      <p>Transmission Line Intelligence · Smart Grid Device</p>
+      <h2>Voltara</h2>
+    </div>
+    <div class="title-block-meta">
+      <span class="rev">Collect · Analyze · Optimize · Plan</span>
+      <span class="drw">VLT-002-B</span>
+      <span class="rev">Rev 01 · Concept</span>
+    </div>
+  </div>
+
+</div>
+
+<script>
+const C = '#4a9fd4';
+const steps = {
+  1: {
+    color: C, colorRgb: '74,159,212',
+    label: 'Stage 01 / Data Collection',
+    title: 'Collect Real-Time Data',
+    sub: 'The device monitors the line and its surroundings continuously, streaming a live picture of every operating condition.',
+    desc: 'The device clamps directly onto the conductor and begins harvesting data the moment power flows. Using inductive coupling for both energy and sensing, it captures the full operating state of the line without any interruption to service. Local weather sensors and a precision accelerometer complement the electrical readings, giving a complete physical picture of the line at any moment.',
+    tags: ['Continuous Sampling', 'High-Speed Sensing', 'No Outage Required', 'GPS Sync'],
+    bullets: [
+      { label: 'Voltage & Current', text: 'Phase voltage, line current, and power factor measured continuously at the conductor' },
+      { label: 'Conductor Temperature', text: 'Direct-contact sensor reads the conductor surface itself — not ambient air temperature' },
+      { label: 'Line Sag & Movement', text: 'Accelerometer and inclinometer track physical sag and wind-induced oscillation in real time' },
+      { label: 'Local Weather', text: 'Ambient temperature, wind speed, and solar radiation feed directly into capacity models' },
+      { label: 'Line Efficiency', text: 'Resistive losses and power factor deviation identified and quantified per span' },
+      { label: 'Harmonic Content', text: 'Full spectral analysis detects power quality issues and their source locations' },
+    ],
+    feed: [
+      { k: 'Voltage',     v: 'NOMINAL',  },
+      { k: 'Current',     v: 'NOMINAL',  },
+      { k: 'Conductor T', v: 'NORMAL',   },
+      { k: 'Wind',        v: 'MODERATE', },
+      { k: 'Sag',         v: 'NORMAL',   },
+    ]
+  },
+  2: {
+    color: C, colorRgb: '74,159,212',
+    label: 'Stage 02 / Optimization',
+    title: 'Optimize Power Flow',
+    sub: 'Using live conditions, the device actively adjusts how electricity moves — steering power to where the grid needs it most, while flagging risk before it becomes failure.',
+    desc: 'Most transmission networks carry power along the path of least resistance, which frequently means some lines are overloaded while adjacent parallel paths run underutilized. The device\'s onboard processor runs a real-time thermal model to determine true available capacity, then uses a solid-state series impedance controller to redirect flow accordingly — without any switching or substation intervention. Fault detection runs in parallel: traveling-wave analysis pinpoints anomalies the moment they appear, and early-warning models surface incipient problems hours or days before they escalate.',
+    tags: ['Series Impedance Control', 'Dynamic Line Rating', 'Fault Detection', 'Autonomous Response'],
+    bullets: [
+      { label: 'Real-Time Redirection', text: 'Steers excess load onto parallel paths automatically when any line approaches its operational limit' },
+      { label: 'Dynamic Line Rating', text: 'Calculates true available capacity from actual conditions — not a conservative seasonal estimate' },
+      { label: 'Congestion Relief', text: 'Reduces costly generation redispatch by physically managing how power is routed' },
+      { label: 'Fault Detection', text: 'Traveling-wave analysis pinpoints faults immediately; early-warning models catch problems days in advance' },
+      { label: 'Renewable Integration', text: 'Smoothly absorbs variable solar and wind output swings without operator intervention' },
+      { label: 'Remote Dispatch', text: 'Grid operators can also manually direct flow adjustments via SCADA or the cloud platform' },
+    ],
+    feed: [
+      { k: 'Flow Control', v: 'ACTIVE',    },
+      { k: 'Load Balance', v: 'OPTIMIZED', },
+      { k: 'Fault Risk',   v: 'NONE',      },
+      { k: 'Response',     v: 'READY',     },
+      { k: 'Congestion',   v: 'RELIEVED',  },
+    ]
+  },
+  3: {
+    color: C, colorRgb: '74,159,212',
+    label: 'Stage 03 / Planning Support',
+    title: 'Support Grid Planning',
+    sub: 'Every reading feeds a live intelligence layer that gives utilities the data they need to plan, forecast, and maintain the grid.',
+    desc: 'The device doesn\'t just manage the line it\'s on — it contributes to a fleet-wide intelligence platform. Data from every deployed unit flows into a shared dashboard where operators and planners see actual performance across the network in real time. Long-term trends inform asset life forecasting, capacity expansion studies, and maintenance scheduling — replacing expensive field surveys and calendar-based programs with evidence-based decisions.',
+    tags: ['SCADA Integration', 'Fleet Dashboard', 'Predictive Maintenance', 'Planning API'],
+    bullets: [
+      { label: 'Operational Monitoring', text: 'Operators see the real-time status of every instrumented line in one place — no blind spots' },
+      { label: 'Predictive Maintenance', text: 'Condition trends enable maintenance to be scheduled based on actual asset health, not calendar cycles' },
+      { label: 'Capacity Studies', text: 'Actual utilization data replaces conservative assumptions in interconnection and planning studies' },
+      { label: 'SCADA / EMS Integration', text: 'Streams directly into existing energy management systems using standard utility protocols' },
+      { label: 'Incident Reporting', text: 'Automatic fault reports include precise location, waveform captures, and root-cause context' },
+      { label: 'Long-Term Forecasting', text: 'Fleet-wide trend data supports multi-year infrastructure investment and reliability planning' },
+    ],
+    feed: [
+      { k: 'Data Stream',   v: 'LIVE',      },
+      { k: 'Integration',   v: 'CONNECTED', },
+      { k: 'Asset Health',  v: 'GOOD',      },
+      { k: 'Alerts',        v: 'NONE',      },
+      { k: 'System Status', v: 'ONLINE',    },
+    ]
+  }
+};
+
+function renderPanel(n) {
+  const d = steps[n];
+
+  const bullets = d.bullets.map(b => `
+    <div class="bullet">
+      <div class="bullet-text">
+        <strong>${b.label}</strong>${b.text}
+      </div>
+    </div>`).join('');
+
+  const feed = d.feed.map(r => `
+    <div class="mini-feed-row">
+      <span class="mini-feed-label">${r.k}</span>
+      <span class="mini-feed-val">${r.v}</span>
+    </div>`).join('');
+
+  const tags = d.tags.map(t => `<span class="detail-tag">${t}</span>`).join('');
+
+  document.getElementById('detailPanel').innerHTML = `
+    <button class="detail-close" onclick="closePanel()">[ close ]</button>
+    <div class="detail-inner">
+      <div class="detail-sidebar">
+        <div>
+          <div class="detail-step-label">${d.label}</div>
+          <div class="detail-step-title">${d.title}</div>
+          <div class="detail-step-sub">${d.sub}</div>
+          <div class="detail-tags">${tags}</div>
+        </div>
+        <div class="mini-feed" style="margin-top:20px">${feed}</div>
+      </div>
+      <div class="detail-body">
+        <div class="detail-desc">${d.desc}</div>
+        <div class="bullets">${bullets}</div>
+      </div>
+    </div>
+  `;
+}
+
+function selectStep(n) {
+  document.querySelectorAll('.step').forEach(s => s.classList.remove('active'));
+  document.querySelector(`.step[data-step="${n}"]`).classList.add('active');
+  const panel = document.getElementById('detailPanel');
+  panel.classList.add('visible');
+  renderPanel(n);
+  panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+function closePanel() {
+  document.getElementById('detailPanel').classList.remove('visible');
+  document.querySelectorAll('.step').forEach(s => s.classList.remove('active'));
+}
+
+renderPanel(1);
+</script>
+</body>
+</html>
